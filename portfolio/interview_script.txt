@@ -1,0 +1,10 @@
+Operator-Grade Browser Agent — Interview Script (90 seconds)
+
+1) What it is: A GUI-level automation agent with safety as a product feature: allowlists, human approvals for purchases/PII, and complete audit trails.
+2) How it works: LangGraph state machine (plan → browse → act → verify → finalize) + Playwright actions (screenshots per step, optional video replay).
+3) Guardrails: Domain allowlist, purchase threshold, PII heuristics. Approvals gate any impactful action and are logged as events.
+4) Reliability evidence: Evals-as-gates in CI; metrics like groundedness, tool precision/recall, p95 latency, $/task (shown in metrics.json).
+5) Observability & interoperability: Langfuse v3 tracing; MCP server exposes safe tools to assistants (e.g., Claude Desktop).
+6) Result: Repeatable, auditable flows that demonstrate PM-level rigor in safety, monitoring, and cost-aware orchestration.
+
+Metrics snapshot → groundedness: 0.92, tool_precision: 0.95, tool_recall: 0.85, p95 latency (ms): 900.0.

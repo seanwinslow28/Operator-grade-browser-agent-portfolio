@@ -1,0 +1,12 @@
+domains:
+  allowlist:
+    - "file://"             # local demo pages
+    - "https://example.com"
+    - "https://demo.playwright.dev"
+risk:
+  purchase_threshold_usd: 1.00
+  sensitive_keywords:
+    - "ssn"
+    - "social security"
+    - "credit card"
+    - "password"

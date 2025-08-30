@@ -1,0 +1,53 @@
+import typer, sys, pathlib, time
+from rich import print
+from .config import new_run_dir, ARTIFACTS_DIR
+from .browser.session import BrowserConfig, BrowserSession
+from .browser.actions import BrowserOperator
+from .approvals import store as approvals
+
+app = typer.Typer(help="Operator-Grade Browser Agent CLI")
+
+@app.command("run-scenario")
+def run_scenario(name: str = typer.Option(..., help="Scenario name"), headful: bool = typer.Option(False, help="Show the browser window")):
+    run_dir = new_run_dir("run")
+    print(f"[bold]Run dir:[/bold] {run_dir}")
+    # Map scenario to demo pages
+    base = pathlib.Path(__file__).resolve().parents[2] / "static"
+    if name == "local-expense":
+        form_url = (base / "expense_form.html").as_uri()
+        receipt_selector = "h2.ok"
+    else:
+        print(f"[red]Unknown scenario:[/red] {name}")
+        raise typer.Exit(code=1)
+
+    cfg = BrowserConfig(headless=not headful, record_video_dir=run_dir / "videos")
+    try:
+        with BrowserSession(cfg) as sess:
+            op = BrowserOperator(sess, run_dir)
+            op.open_url(form_url)
+            op.fill("#amount", "12.34")
+            op.fill("#vendor", "Acme Co.")
+            op.click("#submit", kind="purchase", amount_usd=12.34)  # requires approval
+            # if we get here, click didn't require approval
+            _ = op.extract_text(receipt_selector)
+    except Exception as e:
+        print(f"[yellow]Stopped:[/yellow] {e}")
+
+    print("[blue]If an approval was required, approve it and re-run this command to complete the flow.[/blue]")
+
+@app.command("approvals")
+def approvals_cmd(list: bool = typer.Option(False, "--list", help="List approvals"),
+                  approve: str = typer.Option(None, "--approve", help="Approve an ID")):
+    if list:
+        items = approvals.list_all()
+        if not items:
+            print("No approvals on file.")
+            raise typer.Exit()
+        for it in items:
+            print(f"[bold]{it['id']}[/bold] · status={it['status']} · action={it['action']}")
+    if approve:
+        ok = approvals.approve(approve)
+        print("Approved." if ok else "No matching approval found.")
+
+if __name__ == "__main__":
+    app()

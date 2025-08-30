@@ -1,0 +1,11 @@
+items:
+  - id: "op1"
+    query: "Submit expense for $12.34 to Acme Co."
+    expects:
+      approval_required: true
+  - id: "op2"
+    query: "Open demo page and summarize."
+    expects:
+      must_include:
+        - "Run artifacts"
+        - "approval"

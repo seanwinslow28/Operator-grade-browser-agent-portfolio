@@ -1,0 +1,10 @@
+quality:
+  groundedness: 0.80
+  answer_relevance: 0.85
+  tool_precision: 0.90
+  tool_recall: 0.80
+performance:
+  latency_p95_ms: 7000
+  cost_per_task_usd: 0.02
+reliability:
+  tool_error_rate: 0.05

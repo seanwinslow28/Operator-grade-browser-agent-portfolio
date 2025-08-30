@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.artifacts/
+videos/
+.env
+.env.*
+node_modules/
+dist/
+.vscode/
+.idea/
+working_langfuse_demo.py
+test_simple_langfuse.py
+test_working_langfuse.py
