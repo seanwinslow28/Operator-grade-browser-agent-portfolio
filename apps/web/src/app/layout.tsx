@@ -3,6 +3,10 @@ import { Inter } from "next/font/google"
 import "./globals.css"
 import { Navigation } from "@/components/navigation"
 import Providers from "./providers"
+import { ThemeProvider } from "@/components/theme/theme-provider"
+import { ThemeToggle } from "@/components/theme/theme-toggle"
+import { PageTransition } from "@/components/motion/page-transition"
+import { Toaster } from "sonner"
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -17,9 +21,10 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className="h-full">
+    <html lang="en" className="h-full" suppressHydrationWarning>
       <body className={`${inter.className} h-full`}>
-        <Providers>
+        <ThemeProvider>
+          <Providers>
           <div className="flex h-full">
             {/* Sidebar */}
             <aside className="w-64 border-r bg-card">
@@ -32,12 +37,19 @@ export default function RootLayout({
 
             {/* Main Content */}
             <main className="flex-1 overflow-auto">
-              <div className="container py-6">
-                {children}
+              <div className="absolute top-4 right-4 z-50">
+                <ThemeToggle />
               </div>
+              <PageTransition>
+                <div className="container py-6">
+                  {children}
+                </div>
+              </PageTransition>
             </main>
           </div>
-        </Providers>
+          <Toaster position="bottom-right" />
+          </Providers>
+        </ThemeProvider>
       </body>
     </html>
   )

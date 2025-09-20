@@ -44,6 +44,15 @@ node_modules/
 dist/
 npm-debug.log*
 
+# Next.js
+apps/web/.next/
+apps/web/.turbo/
+apps/web/dist/
+apps/web/build/
+apps/web/out/
+.next/
+.turbo/
+
 # Security
 .secrets.baseline
 src/operator_ops/webui/users.yaml
@@ -57,3 +66,14 @@ htmlcov/
 # Misc
 nul
 _ul
+
+# Playwright
+playwright/.cache/
+
+# Backups
+*.bak
+*.backup
+
+# Compressed files
+*.tar.gz
+*.zip

@@ -151,6 +151,39 @@ This is a production-grade browser automation agent built with Playwright (Pytho
 - [x] Configured API client with cookie-based authentication
 - [x] Running at http://localhost:3000 with FastAPI backend integration
 
+### ✅ Phase 13: Magic MCP Server & UI Variant Integration (September 20, 2025)
+- [x] Configured Magic MCP server (@21st-dev/magic) for Claude Code integration
+- [x] Created `.claude/mcp.json` configuration for project-local MCP setup
+- [x] Integrated comprehensive Magic UI variant with AgentController dashboard
+- [x] Implemented advanced sidebar with hover-expand (desktop) and slide-out (mobile)
+- [x] Added dark/light theme toggle with animated Sun/Moon switcher
+- [x] Created 6 main views with full routing:
+  - **Dashboard**: Stats cards, recent runs, system status
+  - **Agent Runs**: Table view with progress tracking and status badges
+  - **Run Details**: Tabbed interface (Plan/Live Actions/Artifacts/Logs)
+  - **Approvals**: Queue management with risk indicators
+  - **Artifacts**: Library with search and filtering
+  - **Settings**: Multi-tab configuration (Tools/Models/Security/General)
+- [x] Added mock data for realistic browser automation scenarios
+- [x] Implemented loading states with Skeleton components
+- [x] Full TypeScript support with proper type definitions
+- [x] Responsive design with mobile-first approach
+
+### ✅ Phase 14: Tailwind CSS v3 Migration & Styling Fixes (September 20, 2025)
+- [x] **Diagnosed Tailwind v4 incompatibility**: Identified that Tailwind v4's breaking changes were causing styling failures
+- [x] **Downgraded to Tailwind v3**: Migrated from v4 to v3.4.17 for better Next.js compatibility
+- [x] **Fixed PostCSS configuration**: Updated from `@tailwindcss/postcss` to standard `tailwindcss` plugin
+- [x] **Removed Turbopack**: Disabled Turbopack in dev/build scripts due to PostCSS processing errors
+- [x] **Updated theme tokens**: Enhanced CSS variables with Magic UI's purple/violet color scheme:
+  - Primary: `262 83% 57%` (vibrant purple)
+  - Updated dark mode colors for better contrast
+  - Set border radius to 12px for rounded Magic UI aesthetic
+- [x] **Fixed CSS layer issues**: Removed problematic `@apply` directives that Tailwind v4 couldn't process
+- [x] **Verified styling**: Confirmed all UI components render with proper styling:
+  - Red box test passes (Tailwind utilities work)
+  - `/agent` page renders with Magic UI theme
+  - CSS variables properly cascade in light/dark modes
+
 ## 🚀 Quick Start
 
 ### Environment Setup
@@ -269,7 +302,7 @@ python -m operator_ops.cli webui
 # Append ?token=your-secure-token for approve/reject actions
 ```
 
-### Modern Next.js UI
+### Modern Next.js UI (Magic Variant)
 ```bash
 # Navigate to the web app
 cd apps/web
@@ -277,14 +310,24 @@ cd apps/web
 # Install dependencies
 npm install
 
-# Copy environment config
+# Copy environment config (if exists)
 cp .env.local.example .env.local
 
-# Start the development server
+# Start the development server (without Turbopack)
 npm run dev
 
-# Access at http://localhost:3000
-# Requires FastAPI backend running on port 8787
+# Access at http://localhost:3000 (or next available port)
+# The Magic UI variant runs standalone with mock data
+# For real data integration, run FastAPI backend on port 8787
+
+# Features:
+# - Dark/Light theme toggle (top-right)
+# - Collapsible sidebar (hover to expand on desktop)
+# - 6 main views: Dashboard, Agent Runs, Approvals, Artifacts, Settings
+# - Run Details with tabbed interface
+# - Mock data for demonstration
+# - Tailwind CSS v3 with shadcn/ui components
+# - Purple/violet theme with rounded aesthetic
 ```
 
 ### MCP Server Usage
