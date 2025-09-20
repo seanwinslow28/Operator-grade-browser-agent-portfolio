@@ -974,6 +974,50 @@ python -m operator_ops.cli webui
 - The Web UI is fully functional with JWT authentication
 - Portfolio generation can be triggered via Web UI "Build Portfolio" button
 
+## Setup Script Run — Verification
+
+### Script Execution
+- **Script**: `setup_and_demo.ps1`
+- **Parameters Used**: Default (DryRun=false, AdminUser="admin", Port=8787)
+- **Environment Setup**: Virtual environment activated, dependencies verified
+- **JWT Secret**: Auto-generated during setup
+- **Cache TTL**: Default 30 seconds
+
+### Web UI Verification
+- **URL**: http://127.0.0.1:8787
+- **Authentication**: JWT-based with admin user created
+- **Login Status**: Successfully tested with multiple login/logout cycles
+- **Features Verified**:
+  - Dashboard renders with policy and metrics display
+  - JWT authentication working (login/logout tracked in logs)
+  - Session management functional
+
+### Run Artifacts
+- **Latest Run**: `.artifacts/run-20250920-114951/`
+- **Screenshots Count**: 3 files in screens directory
+- **Videos Count**: 1 video (dry-run mode still records)
+- **Audit Log**: Present with 2167 bytes of data
+
+### Portfolio Status
+- **Portfolio Directory**: `portfolio/` exists
+- **Contents**:
+  - audit_sample.jsonl (1626 bytes)
+  - demo.mp4 (26189 bytes)
+  - screens/ directory with screenshots
+  - System_Card.md and interview_script.txt
+- **Hero GIF**: Not yet generated (requires make-portfolio command)
+
+### Background Services
+- **Web UI Server**: Running on port 8787 (PID 16424)
+- **Server Logs**: Showing successful GET requests to home page
+- **Session Activity**: Multiple successful HTTP requests recorded
+
+### Notes
+- The setup script successfully installed all dependencies
+- PowerShell execution policy bypass was used for script execution
+- The Web UI is fully functional with JWT authentication
+- Portfolio generation can be triggered via Web UI "Build Portfolio" button
+
 ---
 
 **Generated with** 🤖 **Claude Code** - Production-ready browser automation with enterprise-grade safety, observability, and extensibility.
