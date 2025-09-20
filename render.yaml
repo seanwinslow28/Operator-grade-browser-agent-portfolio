@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: operator-grade-api
+    env: python
+    plan: free
+    buildCommand: |
+      pip install -U pip wheel
+      pip install -r requirements.txt
+      python -m playwright install chromium
+      python -m playwright install-deps
+    startCommand: |
+      export PYTHONPATH="$PWD/src"
+      cd src
+      python -m operator_ops.cli webui --host 0.0.0.0 --port 10000
+    envVars:
+      - key: WEBUI_JWT_SECRET
+        generateValue: true
+      - key: PYTHONPATH
+        value: /opt/render/project/src/src
+      - key: PLAYWRIGHT_BROWSERS_PATH
+        value: /opt/render/project/.cache/playwright

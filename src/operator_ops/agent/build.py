@@ -1,7 +1,10 @@
 from __future__ import annotations
-from langgraph.graph import StateGraph, END
+
+from langgraph.graph import END, StateGraph
+
+from .nodes import finalize, planner, verify
 from .state import AgentState
-from .nodes import planner, verify, finalize
+
 
 def build_graph():
     g = StateGraph(AgentState)

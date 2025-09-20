@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "browser-ops": {
+      "command": "python",
+      "args": ["C:\\Users\\seanw\\OneDrive\\Desktop\\2025 Portfolio Projects\\Laptop Projects - 9-7-25\\Portfolio Projects\\Portfolio-Operator-grade-browser-agent\\mcp_server\\server.py"],
+      "env": {
+        "PYTHONPATH": "C:\\Users\\seanw\\OneDrive\\Desktop\\2025 Portfolio Projects\\Laptop Projects - 9-7-25\\Portfolio Projects\\Portfolio-Operator-grade-browser-agent\\src"
+      }
+    }
+  }
+}

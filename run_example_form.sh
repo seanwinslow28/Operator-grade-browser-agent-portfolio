@@ -38,7 +38,7 @@ if python verify_audit.py "$RUN_DIR"; then
     echo "📊 Audit log: $RUN_DIR/audit.jsonl"
     echo "📷 Screenshots: $RUN_DIR/screens/"
     echo "🎬 Video: $RUN_DIR/videos/"
-    
+
     if [ -n "$LANGFUSE_PUBLIC_KEY" ]; then
         echo "🔗 Langfuse tracing: Check your dashboard for trace events"
     fi

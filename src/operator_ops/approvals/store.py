@@ -1,35 +1,116 @@
 from __future__ import annotations
-import json, uuid, pathlib, time
-from typing import Dict, Any, List
 
-APPROVALS = pathlib.Path(__file__).resolve().parents[2] / ".artifacts" / "approvals.jsonl"
-APPROVALS.parent.mkdir(parents=True, exist_ok=True)
+import json
+import threading
+import time
+import uuid
+from pathlib import Path
+from typing import Any
 
-def add_pending(action: Dict[str, Any]) -> str:
-    rec = {"id": str(uuid.uuid4()), "status": "pending", "ts": time.time(), "action": action}
-    with APPROVALS.open("a") as f:
-        f.write(json.dumps(rec) + "\n")
-    return rec["id"]
+_STORE = Path(__file__).resolve().parents[2] / ".artifacts" / "approvals.jsonl"
+_LOCK = threading.Lock()
 
-def list_all() -> List[Dict[str, Any]]:
-    if not APPROVALS.exists():
+
+def _ensure_store():
+    _STORE.parent.mkdir(parents=True, exist_ok=True)
+    if not _STORE.exists():
+        _STORE.write_text("", encoding="utf-8")
+
+
+def upsert_approval(rec: dict) -> None:
+    """
+    Idempotent write by approval_id. Maintains status_history = [{status, at, note?}].
+    """
+    _ensure_store()
+    with _LOCK:
+        items = []
+        by_id = {}
+        for line in _STORE.read_text(encoding="utf-8").splitlines():
+            try:
+                obj = json.loads(line)
+                if "approval_id" in obj:
+                    by_id[obj["approval_id"]] = obj
+                elif "id" in obj:  # Support old format
+                    by_id[obj["id"]] = obj
+                else:
+                    items.append(obj)
+            except Exception:
+                continue
+        aid = rec.get("approval_id") or rec.get("id")
+        if not aid:
+            aid = str(uuid.uuid4())
+            rec["approval_id"] = aid
+        prev = by_id.get(aid, {})
+        hist = prev.get("status_history", [])
+        status = rec.get("status", prev.get("status", "pending"))
+        if not hist or hist[-1].get("status") != status:
+            hist.append({"status": status, "at": int(time.time() * 1000), "note": rec.get("note")})
+        merged = {**prev, **rec, "approval_id": aid, "status": status, "status_history": hist}
+        by_id[aid] = merged
+        # write back
+        lines = [json.dumps(v, ensure_ascii=False) for v in (list(by_id.values()) + items)]
+        _STORE.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+
+
+def add_pending(action: dict[str, Any]) -> str:
+    rec = {
+        "approval_id": str(uuid.uuid4()),
+        "status": "pending",
+        "ts": time.time(),
+        "action": action,
+    }
+    upsert_approval(rec)
+    return rec["approval_id"]
+
+
+def list_all() -> list[dict[str, Any]]:
+    _ensure_store()
+    if not _STORE.exists():
         return []
-    return [json.loads(x) for x in APPROVALS.read_text().splitlines() if x.strip()]
+    items = []
+    for line in _STORE.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            try:
+                items.append(json.loads(line))
+            except Exception:
+                continue
+    return items
 
-def approve(approval_id: str) -> bool:
+
+def approve(approval_id: str, note: str = "") -> bool:
     items = list_all()
-    changed = False
     for it in items:
-        if it["id"] == approval_id:
+        aid = it.get("approval_id") or it.get("id")
+        if aid == approval_id:
             it["status"] = "approved"
-            changed = True
-    APPROVALS.write_text("\n".join(json.dumps(x) for x in items))
-    return changed
+            if note:
+                it["note"] = note
+            upsert_approval(it)
+            return True
+    return False
 
-def is_approved(action: Dict[str, Any]) -> bool:
+
+def reject(approval_id: str, reason: str = "") -> bool:
+    items = list_all()
+    for it in items:
+        aid = it.get("approval_id") or it.get("id")
+        if aid == approval_id:
+            it["status"] = "rejected"
+            if reason:
+                it["reason"] = reason
+            upsert_approval(it)
+            return True
+    return False
+
+
+def is_approved(action: dict[str, Any]) -> bool:
     # naive: match by action stringification
     key = json.dumps(action, sort_keys=True)
     for it in list_all():
-        if it["status"] == "approved" and json.dumps(it["action"], sort_keys=True) == key:
+        if it["status"] == "approved" and json.dumps(it.get("action", {}), sort_keys=True) == key:
             return True
     return False
+
+
+# Backwards compatibility
+APPROVALS = _STORE

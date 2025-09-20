@@ -1,15 +1,59 @@
+# Virtual environments
 .venv/
+venv/
+env/
+
+# Python
 __pycache__/
 *.pyc
-.DS_Store
-.artifacts/
-videos/
+*.pyo
+*.pyd
+.Python
+
+# Environment files
 .env
 .env.*
-node_modules/
-dist/
+!.env.example
+
+# Generated artifacts
+.artifacts/
+portfolio/
+videos/
+*.log
+
+# Media files from generation
+*.mp4
+*.gif
+*.png
+!static/*.html
+
+# IDE
 .vscode/
 .idea/
-working_langfuse_demo.py
-test_simple_langfuse.py
-test_working_langfuse.py
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Node
+node_modules/
+dist/
+npm-debug.log*
+
+# Security
+.secrets.baseline
+src/operator_ops/webui/users.yaml
+
+# Test artifacts
+.pytest_cache/
+htmlcov/
+.coverage
+*.cover
+
+# Misc
+nul
+_ul

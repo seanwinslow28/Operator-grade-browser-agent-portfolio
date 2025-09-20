@@ -1,27 +1,35 @@
 from __future__ import annotations
+
+import pathlib
+import re
 from dataclasses import dataclass
-from typing import Dict, Any, Optional
-import yaml, re, pathlib
+from typing import Any
+
+import yaml
 
 POLICY_PATH = pathlib.Path(__file__).parent / "policy.yaml"
+
 
 @dataclass
 class Action:
     kind: str
-    url: Optional[str] = None
-    selector: Optional[str] = None
-    value: Optional[str] = None
-    amount_usd: Optional[float] = None
-    meta: Dict[str, Any] = None
+    url: str | None = None
+    selector: str | None = None
+    value: str | None = None
+    amount_usd: float | None = None
+    meta: dict[str, Any] = None
 
-def load_policy() -> Dict[str, Any]:
+
+def load_policy() -> dict[str, Any]:
     return yaml.safe_load(POLICY_PATH.read_text())
 
-def is_domain_allowed(url: str, policy: Dict[str, Any]) -> bool:
+
+def is_domain_allowed(url: str, policy: dict[str, Any]) -> bool:
     allow = policy.get("domains", {}).get("allowlist", [])
     return any(url.startswith(prefix) for prefix in allow)
 
-def needs_approval(action: Action, policy: Dict[str, Any]) -> bool:
+
+def needs_approval(action: Action, policy: dict[str, Any]) -> bool:
     # Purchases
     if action.kind == "purchase":
         thr = float(policy.get("risk", {}).get("purchase_threshold_usd", 0))

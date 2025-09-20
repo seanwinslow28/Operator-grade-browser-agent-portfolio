@@ -1,0 +1,11 @@
+{% extends "layout.html" %}
+{% block content %}
+<h2>Runs</h2>
+<ul>
+  {% for r in runs %}
+    <li><a href="/runs/{{ r.name }}">{{ r.name }}</a></li>
+  {% else %}
+    <li>No runs yet</li>
+  {% endfor %}
+</ul>
+{% endblock %}

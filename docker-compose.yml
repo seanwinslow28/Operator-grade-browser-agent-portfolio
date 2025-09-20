@@ -1,0 +1,117 @@
+version: '3.8'
+
+services:
+  browser-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: operator-browser-agent:latest
+    container_name: browser-agent
+    environment:
+      # Model configuration
+      - PRIMARY_MODEL=${PRIMARY_MODEL:-openai/gpt-4o-mini}
+      - REASONER_MODEL=${REASONER_MODEL:-openai/o3-mini}
+      # Langfuse tracing (optional)
+      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY:-}
+      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY:-}
+      - LANGFUSE_HOST=${LANGFUSE_HOST:-https://cloud.langfuse.com}
+      # Evaluation mode
+      - MOCK_EVALS=${MOCK_EVALS:-0}
+      # Display for headful mode (optional)
+      - DISPLAY=${DISPLAY:-:99}
+    volumes:
+      # Persist artifacts
+      - ./artifacts:/app/.artifacts
+      # Mount policy configuration
+      - ./src/operator_ops/policy:/app/src/operator_ops/policy:ro
+      # Mount scenarios (if using custom)
+      - ./scenarios:/app/scenarios:ro
+    networks:
+      - browser-net
+    cap_add:
+      # Required for browser sandbox
+      - SYS_ADMIN
+    security_opt:
+      - seccomp:unconfined
+    shm_size: 2gb
+    restart: unless-stopped
+    command: ["python", "-m", "operator_ops.cli", "run-scenario", "--name", "example-form"]
+
+  mcp-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: operator-browser-agent:latest
+    container_name: mcp-server
+    environment:
+      - PRIMARY_MODEL=${PRIMARY_MODEL:-openai/gpt-4o-mini}
+      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY:-}
+      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY:-}
+      - LANGFUSE_HOST=${LANGFUSE_HOST:-https://cloud.langfuse.com}
+    volumes:
+      - ./artifacts:/app/.artifacts
+      - ./src/operator_ops/policy:/app/src/operator_ops/policy:ro
+    networks:
+      - browser-net
+    ports:
+      - "8765:8765"
+    restart: unless-stopped
+    command: ["python", "/app/mcp_server/server.py"]
+
+  # Optional: PostgreSQL for production-grade storage
+  postgres:
+    image: postgres:15-alpine
+    container_name: browser-agent-db
+    environment:
+      - POSTGRES_DB=browser_agent
+      - POSTGRES_USER=operator
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-changeme}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    networks:
+      - browser-net
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    profiles:
+      - with-db
+
+  # Optional: Redis for caching and queue
+  redis:
+    image: redis:7-alpine
+    container_name: browser-agent-redis
+    volumes:
+      - redis-data:/data
+    networks:
+      - browser-net
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    profiles:
+      - with-cache
+
+  # Optional: Virtual display for headful mode
+  xvfb:
+    image: dorowu/ubuntu-desktop-lxde-vnc:focal
+    container_name: browser-display
+    environment:
+      - RESOLUTION=1920x1080
+      - VNC_PASSWORD=vncpass
+    networks:
+      - browser-net
+    ports:
+      - "6080:80"  # noVNC web interface
+      - "5900:5900"  # VNC port
+    restart: unless-stopped
+    profiles:
+      - with-display
+
+networks:
+  browser-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  redis-data:

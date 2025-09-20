@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+{% block content %}
+<h2>Run: {{ run_id }}</h2>
+
+<h3>Audit (tail)</h3>
+<pre class="scroll">{{ audit | tojson(indent=2) }}</pre>
+
+<h3>Screenshots</h3>
+<div class="shots">
+  {% for p in screens %}
+    <figure>
+      <img src="/artifacts/{{ p }}" alt="{{ p }}"/>
+      <figcaption>{{ p }}</figcaption>
+    </figure>
+  {% else %}
+    <p>No screenshots found.</p>
+  {% endfor %}
+</div>
+
+<h3>Videos</h3>
+<div class="shots">
+  {% for v in videos %}
+    <figure>
+      <video controls src="/artifacts/{{ v }}"></video>
+      <figcaption>{{ v }}</figcaption>
+    </figure>
+  {% else %}
+    <p>No videos found.</p>
+  {% endfor %}
+</div>
+{% endblock %}

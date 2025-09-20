@@ -1,17 +1,36 @@
-import typer, sys, pathlib, time
-import json, shutil, subprocess
+import json
+import pathlib
+import shutil
+import subprocess
+import sys
 from pathlib import Path
-from typing import List, Tuple, Optional, Union
+
+import typer
 from rich import print
-from .config import new_run_dir, ARTIFACTS_DIR
-from .browser.session import BrowserConfig, BrowserSession
-from .browser.actions import BrowserOperator
+
 from .approvals import store as approvals
+from .browser.actions import BrowserOperator
+from .browser.session import BrowserConfig, BrowserSession
+from .config import ARTIFACTS_DIR, new_run_dir
+from .policy import policy as policy_mod
+from .policy.loader import load_policy, validate_policy
+from .utils.diagnostics import env_report, export_diagnostics_zip
+from .webui.auth import create_user as webui_create_user
 
 app = typer.Typer(help="Operator-Grade Browser Agent CLI", add_completion=False)
 
+
 @app.command("run-scenario")
-def run_scenario(name: str = typer.Option(..., help="Scenario name"), headful: bool = typer.Option(False, help="Show the browser window")):
+def run_scenario(
+    name: str = typer.Option(..., help="Scenario name"),
+    headful: bool = typer.Option(False, help="Show the browser window"),
+    dry_run: bool = typer.Option(False, help="No-op clicks; log & screenshot only."),
+):
+    import os
+
+    if dry_run:
+        os.environ["OPERATOR_DRY_RUN"] = "1"
+        print("[yellow]DRY-RUN MODE: Clicks will be logged but not executed[/yellow]")
     run_dir = new_run_dir("run")
     print(f"[bold]Run dir:[/bold] {run_dir}")
     # Map scenario to demo pages
@@ -31,9 +50,9 @@ def run_scenario(name: str = typer.Option(..., help="Scenario name"), headful: b
     cfg = BrowserConfig(headless=not headful, record_video_dir=run_dir / "videos")
     try:
         with BrowserSession(cfg) as sess:
-            op = BrowserOperator(sess, run_dir)
+            op = BrowserOperator(sess, run_dir, dry_run=dry_run)
             op.open_url(form_url)
-            
+
             if scenario_type == "expense":
                 op.fill("#amount", "12.34")
                 op.fill("#vendor", "Acme Co.")
@@ -43,17 +62,22 @@ def run_scenario(name: str = typer.Option(..., help="Scenario name"), headful: b
                 op.fill("#email", "john@example.com")
                 op.fill("#message", "This is a test message from the browser agent.")
                 op.click("#submit", kind="submit")  # harmless submit, no approval needed
-            
+
             # if we get here, click didn't require approval or was approved
             _ = op.extract_text(receipt_selector)
     except Exception as e:
         print(f"[yellow]Stopped:[/yellow] {e}")
 
-    print("[blue]If an approval was required, approve it and re-run this command to complete the flow.[/blue]")
+    print(
+        "[blue]If an approval was required, approve it and re-run this command to complete the flow.[/blue]"
+    )
+
 
 @app.command("approvals")
-def approvals_cmd(list: bool = typer.Option(False, "--list", help="List approvals"),
-                  approve: str = typer.Option(None, "--approve", help="Approve an ID")):
+def approvals_cmd(
+    list: bool = typer.Option(False, "--list", help="List approvals"),
+    approve: str = typer.Option(None, "--approve", help="Approve an ID"),
+):
     if list:
         items = approvals.list_all()
         if not items:
@@ -65,11 +89,17 @@ def approvals_cmd(list: bool = typer.Option(False, "--list", help="List approval
         ok = approvals.approve(approve)
         print("Approved." if ok else "No matching approval found.")
 
-def _find_latest_run(artifacts: Path) -> Optional[Path]:
-    runs = sorted([p for p in artifacts.glob("run-*") if p.is_dir()], key=lambda p: p.stat().st_mtime, reverse=True)
+
+def _find_latest_run(artifacts: Path) -> Path | None:
+    runs = sorted(
+        [p for p in artifacts.glob("run-*") if p.is_dir()],
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
     return runs[0] if runs else None
 
-def _select_best_screens(screens_dir: Path, max_n: int = 5) -> List[Path]:
+
+def _select_best_screens(screens_dir: Path, max_n: int = 5) -> list[Path]:
     if not screens_dir.exists():
         return []
     weight = {"approval_needed": 8, "open_url": 7, "extract_text": 6, "fill": 5, "click": 4}
@@ -79,35 +109,102 @@ def _select_best_screens(screens_dir: Path, max_n: int = 5) -> List[Path]:
         w = max([w for k, w in weight.items() if k in tag], default=1)
         cand.append((w, p))
     cand.sort(key=lambda t: (-t[0], t[1].name))
-    seen = set(); picked = []
+    seen = set()
+    picked = []
     for _, p in cand:
         tag = next((k for k in weight if k in p.name), "other")
         if tag not in seen:
-            seen.add(tag); picked.append(p)
-        if len(picked) >= max_n: break
+            seen.add(tag)
+            picked.append(p)
+        if len(picked) >= max_n:
+            break
     if len(picked) < max_n:
         extras = [p for _, p in cand if p not in picked]
         picked += extras[: max_n - len(picked)]
     return picked
 
-def _find_video(run_dir: Path) -> Optional[Path]:
+
+def _find_video(run_dir: Path) -> Path | None:
     vids_dir = run_dir / "videos"
-    if not vids_dir.exists(): return None
-    vids = sorted(vids_dir.rglob("*"), key=lambda p: p.stat().st_size if p.is_file() else 0, reverse=True)
+    if not vids_dir.exists():
+        return None
+    vids = sorted(
+        vids_dir.rglob("*"), key=lambda p: p.stat().st_size if p.is_file() else 0, reverse=True
+    )
     return next((v for v in vids if v.is_file()), None)
+
 
 def _trim_video(in_path: Path, out_path: Path, seconds: int = 60) -> bool:
     ffmpeg = shutil.which("ffmpeg")
-    if not ffmpeg: return False
+    if not ffmpeg:
+        return False
     try:
         cmd = [ffmpeg, "-y", "-i", str(in_path), "-t", str(seconds), "-c", "copy", str(out_path)]
-        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        r = subprocess.run(cmd, capture_output=True)
         if r.returncode != 0:
-            cmd = [ffmpeg, "-y", "-i", str(in_path), "-t", str(seconds), "-c:v", "libx264", "-preset", "veryfast", "-an", str(out_path)]
-            r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            cmd = [
+                ffmpeg,
+                "-y",
+                "-i",
+                str(in_path),
+                "-t",
+                str(seconds),
+                "-c:v",
+                "libx264",
+                "-preset",
+                "veryfast",
+                "-an",
+                str(out_path),
+            ]
+            r = subprocess.run(cmd, capture_output=True)
         return r.returncode == 0
     except Exception:
         return False
+
+
+def _make_gif(
+    in_video: Path, out_gif: Path, seconds: int = 10, fps: int = 12, scale_h: int = 360
+) -> bool:
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return False
+    try:
+        # palette gen + use for better quality
+        pal = out_gif.with_suffix(".palette.png")
+        cmd1 = [
+            ffmpeg,
+            "-y",
+            "-t",
+            str(seconds),
+            "-i",
+            str(in_video),
+            "-vf",
+            f"fps={fps},scale=-1:{scale_h}:flags=lanczos,palettegen",
+            str(pal),
+        ]
+        r1 = subprocess.run(cmd1, capture_output=True)
+        cmd2 = [
+            ffmpeg,
+            "-y",
+            "-t",
+            str(seconds),
+            "-i",
+            str(in_video),
+            "-i",
+            str(pal),
+            "-lavfi",
+            f"fps={fps},scale=-1:{scale_h}:flags=lanczos [x]; [x][1:v] paletteuse",
+            str(out_gif),
+        ]
+        r2 = subprocess.run(cmd2, capture_output=True)
+        try:
+            pal.unlink(missing_ok=True)
+        except Exception:
+            pass
+        return r1.returncode == 0 and r2.returncode == 0
+    except Exception:
+        return False
+
 
 def _trim_audit(audit_path: Path, out_path: Path, max_lines: int = 5) -> None:
     wanted = ("open_url", "fill", "approval_needed", "click", "extract_text")
@@ -120,23 +217,24 @@ def _trim_audit(audit_path: Path, out_path: Path, max_lines: int = 5) -> None:
                     lines.append(raw)
             except Exception:
                 continue
-            if len(lines) >= max_lines: break
+            if len(lines) >= max_lines:
+                break
         if not lines:
             lines = audit_path.read_text().splitlines()[:max_lines]
     out_path.write_text("\n".join(lines), encoding="utf-8")
+
 
 @app.command("make-portfolio")
 def make_portfolio(
     run_dir: str = typer.Option("", help="Path to a specific .artifacts/run-* dir (optional)."),
     out_dir: str = typer.Option("portfolio", help="Output folder (default: portfolio)"),
     seconds: int = typer.Option(60, help="Target video length (sec)."),
-    max_screens: int = typer.Option(5, help="Number of screenshots to copy.")
+    max_screens: int = typer.Option(5, help="Number of screenshots to copy."),
 ):
     """
     Assemble a press-kit in `portfolio/`: best screenshots, a ~60s MP4, a trimmed audit,
     the System Card, and print a short interview script with metrics if available.
     """
-    from .config import ARTIFACTS_DIR
     root = Path(__file__).resolve().parents[2]
     out = root / out_dir
     out.mkdir(parents=True, exist_ok=True)
@@ -160,6 +258,13 @@ def make_portfolio(
         vid_out = out / "demo.mp4"
         if not _trim_video(vid_src, vid_out, seconds=seconds):
             shutil.copy2(vid_src, vid_out)
+
+        # Create hero.gif if we have a video
+        if vid_out and vid_out.exists():
+            gif_out = out / "hero.gif"
+            _make_gif(vid_out, gif_out, seconds=min(seconds, 10))
+            if gif_out.exists():
+                typer.echo(f"[green]Hero GIF created: {gif_out}[/green]")
 
     # Trim audit sample
     audit_src = rd / "audit.jsonl"
@@ -213,6 +318,147 @@ def make_portfolio(
     if syscard_src.exists():
         typer.echo(" - System Card: System_Card.md")
     typer.echo("\nInterview script (first lines):\n" + "\n".join(interview[:8]))
+
+
+@app.command("evals-run")
+def evals_run(
+    dataset: str = typer.Option(
+        "src/operator_ops/evals/offline/datasets/samples.yaml", help="Dataset yaml"
+    ),
+    out: str = typer.Option(".artifacts/metrics.json", help="Output metrics json"),
+    mock: bool = typer.Option(True, help="Use mock mode (fast)"),
+):
+    """
+    Run offline evals and write metrics.json.
+    """
+    import os
+    import subprocess
+
+    Path(".artifacts").mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    if mock:
+        env["MOCK_EVALS"] = "1"
+    cmd = [
+        sys.executable,
+        "-m",
+        "operator_ops.evals.offline.agent_task_eval",
+        "--dataset",
+        dataset,
+        "--out",
+        out,
+    ]
+    proc = subprocess.run(cmd, env=env, capture_output=True, text=True)
+    print(proc.stdout)
+    if proc.returncode != 0:
+        print(proc.stderr)
+        raise typer.Exit(code=proc.returncode)
+    typer.echo(f"Metrics written to {out}")
+
+
+@app.command("evals-check")
+def evals_check(
+    metrics: str = typer.Option(".artifacts/metrics.json", help="Path to metrics json"),
+    gates: str = typer.Option("src/operator_ops/evals/offline/gates.yaml", help="Gates yaml"),
+):
+    """
+    Check gates against metrics; exits nonzero on failure.
+    """
+    import subprocess
+
+    cmd = [
+        sys.executable,
+        "-m",
+        "operator_ops.evals.check_gates",
+        "--metrics",
+        metrics,
+        "--gates",
+        gates,
+    ]
+    rc = subprocess.call(cmd)
+    raise typer.Exit(code=rc)
+
+
+@app.command("policy-lint")
+def policy_lint(path: str = typer.Option("src/operator_ops/policy/policy.yaml")):
+    """
+    Validate policy YAML file for correctness.
+    """
+    try:
+        cfg = load_policy(path)
+        errs = validate_policy(cfg)
+        if errs:
+            typer.echo("Policy validation failed:")
+            for e in errs:
+                typer.echo(f" - {e}")
+            raise typer.Exit(code=1)
+        typer.echo("Policy valid [OK]")
+    except FileNotFoundError as e:
+        typer.echo(f"Error: {e}")
+        raise typer.Exit(code=1)
+
+
+@app.command("policy-reload")
+def policy_reload(path: str = typer.Option("", help="Optional custom policy path")):
+    """
+    Reload policy configuration (hot-reload).
+    """
+    try:
+        updated = policy_mod.reload(path if path else None)
+        typer.echo(
+            f"Policy reloaded: allowlist={len(updated.get('allowlist', []))}, "
+            f"threshold=${updated.get('purchase_threshold_usd')}"
+        )
+    except Exception as e:
+        typer.echo(f"Error reloading policy: {e}")
+        raise typer.Exit(code=1)
+
+
+@app.command("doctor")
+def doctor():
+    """
+    Print environment, policy/gates hashes, Playwright/paths, Langfuse env presence, MCP config hint, latest run.
+    """
+    import json
+
+    rep = env_report()
+    typer.echo(json.dumps(rep, indent=2))
+
+
+@app.command("export-diagnostics")
+def export_diagnostics():
+    """
+    Create a zip of latest artifacts + metrics + policy + gates (+ Claude logs if found) under .artifacts/diagnostics/.
+    """
+    out = export_diagnostics_zip()
+    typer.echo(f"Diagnostics written: {out}")
+
+
+@app.command("webui-add-user")
+def webui_add_user(
+    username: str = typer.Argument(...), role: str = typer.Option("admin", help="admin|viewer")
+):
+    """
+    Create or update a Web UI user (stores to src/operator_ops/webui/users.yaml).
+    Password will be prompted securely.
+    """
+    import getpass
+
+    pwd = getpass.getpass("New password: ")
+    webui_create_user(username, pwd, role=role)
+    typer.echo(f"User '{username}' ({role}) created/updated.")
+
+
+@app.command("webui")
+def webui(host: str = typer.Option("127.0.0.1"), port: int = typer.Option(8787)):
+    """
+    Launch the local Web UI (FastAPI). Set WEBUI_TOKEN to enable approvals from the UI.
+    """
+    from operator_ops.webui.server import serve
+
+    typer.echo(f"Starting Web UI at http://{host}:{port}")
+    typer.echo("Set WEBUI_TOKEN environment variable to enable write actions")
+    serve(host=host, port=port)
+
 
 if __name__ == "__main__":
     app()

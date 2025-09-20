@@ -1,13 +1,15 @@
 from __future__ import annotations
-from typing import TypedDict, Annotated, List, Dict, Any
+
 import operator
+from typing import Annotated, Any, TypedDict
+
 
 class AgentState(TypedDict, total=False):
     query: str
     plan: str
-    messages: Annotated[List[Dict[str, Any]], operator.add]
-    steps: Annotated[List[Dict[str, Any]], operator.add]
-    approvals: Annotated[List[Dict[str, Any]], operator.add]
+    messages: Annotated[list[dict[str, Any]], operator.add]
+    steps: Annotated[list[dict[str, Any]], operator.add]
+    approvals: Annotated[list[dict[str, Any]], operator.add]
     final: str
-    metrics: Dict[str, float]
+    metrics: dict[str, float]
     run_dir: str

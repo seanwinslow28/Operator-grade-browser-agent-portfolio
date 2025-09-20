@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(sed:*)",
+      "mcp__fetch__fetch",
+      "Bash(cp:*)",
+      "Bash(chmod:*)",
+      "Bash(./run_example_form.sh:*)",
+      "Bash(source:*)",
+      "Bash(python -m operator_ops.cli make-portfolio:*)",
+      "Bash(powershell.exe:*)",
+      "Bash(python -m operator_ops.cli run-scenario:*)",
+      "Bash(powershell:*)",
+      "Bash(set PYTHONPATH=%cd%src)",
+      "Bash(python:*)",
+      "Bash(pip install:*)",
+      "Bash(timeout:*)",
+      "Bash(dir \".artifacts\\run-20250920-114951\")",
+      "Bash(pre-commit run:*)",
+      "Bash(tee:*)",
+      "Bash(npx create-next-app:*)",
+      "Bash(curl:*)",
+      "Bash(npm install:*)",
+      "Bash(npx shadcn@latest add:*)",
+      "Read(//c/Users/seanw/AppData/Roaming/Claude/**)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

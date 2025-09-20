@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+{% block content %}
+<h2>Approvals ({{ status or 'all' }})</h2>
+<p>Writes require WEBUI_TOKEN; pass via header <code>X-Auth-Token</code> or query <code>?token=...</code>.</p>
+<table>
+  <thead><tr><th>ID</th><th>Status</th><th>Action</th><th>Updated</th><th>Ops</th></tr></thead>
+  <tbody>
+  {% for it in items %}
+    <tr>
+      <td><code>{{ it.approval_id or it.id }}</code></td>
+      <td>{{ it.status }}</td>
+      <td><pre>{{ (it.action or {}) | tojson }}</pre></td>
+      <td>{{ (it.status_history or [{}])[-1].get('at') }}</td>
+      <td>
+        <form method="post" action="/approvals/{{ it.approval_id or it.id }}/approve{% if request.query_params.get('token') %}?token={{ request.query_params.get('token') }}{% endif %}">
+          <button type="submit">Approve</button>
+        </form>
+        <form method="post" action="/approvals/{{ it.approval_id or it.id }}/reject{% if request.query_params.get('token') %}?token={{ request.query_params.get('token') }}{% endif %}">
+          <button type="submit">Reject</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5">No items</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

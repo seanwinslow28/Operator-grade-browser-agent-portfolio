@@ -1,6 +1,8 @@
 from __future__ import annotations
-from dataclasses import dataclass, asdict
-from typing import List, Dict, Any
+
+from dataclasses import asdict, dataclass
+from typing import Any
+
 
 @dataclass
 class EvalRecord:
@@ -13,9 +15,13 @@ class EvalRecord:
     cost_usd: float
     tool_error_rate: float
 
-def aggregate(records: List[EvalRecord]) -> Dict[str, Any]:
+
+def aggregate(records: list[EvalRecord]) -> dict[str, Any]:
     n = max(1, len(records))
-    avg = lambda xs: sum(xs)/n
+
+    def avg(xs):
+        return sum(xs) / n
+
     return {
         "groundedness": avg([r.groundedness for r in records]),
         "answer_relevance": avg([r.answer_relevance for r in records]),

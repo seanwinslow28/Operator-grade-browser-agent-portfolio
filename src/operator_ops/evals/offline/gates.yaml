@@ -1,10 +1,13 @@
+# Quality gates for CI/CD
 quality:
-  groundedness: 0.80
-  answer_relevance: 0.85
-  tool_precision: 0.90
-  tool_recall: 0.80
+  groundedness: 0.90          # Factual accuracy threshold (tightened)
+  answer_relevance: 0.88      # Response relevance threshold (tightened)
+  tool_precision: 0.93        # Tool usage accuracy (tightened)
+  tool_recall: 0.83           # Tool coverage (tightened)
+
 performance:
-  latency_p95_ms: 7000
-  cost_per_task_usd: 0.02
+  latency_p95_ms: 3000        # 95th percentile latency (3s, tightened)
+  cost_per_task_usd: 0.01     # Max cost per task (tightened)
+
 reliability:
-  tool_error_rate: 0.05
+  tool_error_rate: 0.03       # Max 3% error rate (tightened)

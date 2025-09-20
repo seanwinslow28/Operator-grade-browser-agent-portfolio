@@ -1,0 +1,5 @@
+domains:
+  allowlist: "not a list"  # Should be a list
+risk:
+  purchase_threshold_usd: "not a number"  # Should be numeric
+  sensitive_keywords: 123  # Should be a list

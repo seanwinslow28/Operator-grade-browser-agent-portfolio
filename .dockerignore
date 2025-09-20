@@ -1,0 +1,65 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+env/
+
+# Artifacts (will be mounted as volume)
+.artifacts/
+artifacts/
+portfolio/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+
+# Documentation
+*.md
+LICENSE
+docs/
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+test_*.py
+tests/
+
+# Environment files
+.env
+.env.*
+
+# Logs
+*.log
+logs/
+
+# Development scripts
+*.ps1
+*.bat
+*.sh
+!run_example_form.sh
+
+# Temporary files
+tmp/
+temp/
+*.tmp

@@ -1,0 +1,60 @@
+{% extends "layout.html" %}
+{% block content %}
+<section>
+  <h2>Overview</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Policy</h3>
+      <pre>{{ policy | tojson(indent=2) }}</pre>
+    </div>
+    <div class="card">
+      <h3>Metrics (latest)</h3>
+      <pre>{{ metrics | tojson(indent=2) }}</pre>
+      <form method="post" action="/portfolio/build"><button type="submit">Build Portfolio</button></form>
+      <p><a href="/artifacts/portfolio" target="_blank">Open portfolio/</a></p>
+    </div>
+    <div class="card">
+      <h3>Runs (latest 10)</h3>
+      <ul>
+        {% for r in runs %}
+          <li><a href="/runs/{{ r }}">{{ r }}</a></li>
+        {% else %}
+          <li>No runs yet</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card">
+      <h3>MCP Config (Windows)</h3>
+      <button onclick="document.getElementById('mcpModal').style.display='block'">Copy MCP Config</button>
+      <p>Token set for writes: <strong>{{ 'Yes' if token_set else 'No' }}</strong></p>
+      <p><a class="button" href="/approvals">Open approvals</a></p>
+    </div>
+  </div>
+</section>
+
+<div id="mcpModal" class="modal" style="display:none;">
+  <div class="modal-body">
+    <h3>Claude Desktop — %APPDATA%\Claude\claude_desktop_config.json</h3>
+    <pre id="mcpConfig">{
+  "mcpServers": {
+    "browser-ops": {
+      "command": "python",
+      "args": ["C:\\path\\to\\project\\mcp_server\\server.py"],
+      "env": {
+        "PYTHONPATH": "C:\\path\\to\\project\\src"
+      }
+    }
+  }
+}</pre>
+    <button onclick="copyConfig()">Copy to Clipboard</button>
+    <button onclick="document.getElementById('mcpModal').style.display='none'">Close</button>
+  </div>
+</div>
+
+<script>
+function copyConfig(){
+  const t = document.getElementById('mcpConfig').innerText;
+  navigator.clipboard.writeText(t).then(()=>alert("Copied MCP config to clipboard!"));
+}
+</script>
+{% endblock %}

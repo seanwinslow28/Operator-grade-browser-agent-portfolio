@@ -42,6 +42,7 @@ This is a production-grade browser automation agent built with Playwright (Pytho
 - ✅ **Policy Hot-Reload**: Update security policies without restart via CLI/MCP
 - ✅ **Configuration Validation**: Policy linter catches errors before deployment
 - ✅ **Web UI Dashboard**: FastAPI-based interface for approvals, metrics, and run artifacts
+- ✅ **Modern Next.js UI**: React-based frontend with shadcn/ui, Tailwind CSS, and Framer Motion animations
 
 ## 📋 Latest Updates & Completed Tasks
 
@@ -121,7 +122,7 @@ This is a production-grade browser automation agent built with Playwright (Pytho
 - [x] Added `policy-reload` CLI command for updates
 - [x] Integrated with MCP server for remote reload
 
-### ✅ Phase 10: Web UI Dashboard (NEW - September 16, 2025)
+### ✅ Phase 10: Web UI Dashboard (September 16, 2025)
 - [x] Created FastAPI-based Web UI at `src/operator_ops/webui/`
 - [x] Dashboard with policy view, metrics display, and run history
 - [x] Approvals management page with approve/reject functionality
@@ -130,6 +131,25 @@ This is a production-grade browser automation agent built with Playwright (Pytho
 - [x] Dark-themed responsive CSS design
 - [x] Added `webui` CLI command to launch server
 - [x] Enhanced approvals store with `reject()` method
+
+### ✅ Phase 11: Repository Cleanup Audit (September 20, 2025)
+- [x] Comprehensive security audit identifying exposed API keys
+- [x] Quarantined 38 duplicate/orphaned files to `.artifacts/_quarantine/`
+- [x] Enhanced `.gitignore` with comprehensive rules
+- [x] Fixed code formatting with black/isort/ruff
+- [x] All tests passing (4/4 unit tests)
+- [x] Generated cleanup audit reports in `REPORTS/`
+- [x] **CRITICAL**: Removed `.env.backup` containing real API keys
+
+### ✅ Phase 12: Modern Next.js UI (September 20, 2025)
+- [x] Built React frontend with Next.js 15 App Router in `apps/web/`
+- [x] Integrated shadcn/ui components with Tailwind CSS v4
+- [x] Added Framer Motion animations throughout
+- [x] Created dashboard with real-time metrics and policy display
+- [x] Implemented approval management with optimistic updates
+- [x] Built responsive navigation with route highlighting
+- [x] Configured API client with cookie-based authentication
+- [x] Running at http://localhost:3000 with FastAPI backend integration
 
 ## 🚀 Quick Start
 
@@ -236,7 +256,7 @@ python -m operator_ops.cli evals-check [--metrics metrics.json]
 python -m operator_ops.cli make-portfolio [--run-dir .artifacts/run-*]
 ```
 
-### Web UI Dashboard
+### Web UI Dashboard (FastAPI)
 ```bash
 # Launch Web UI (set WEBUI_TOKEN for write access)
 python -m operator_ops.cli webui [--host 127.0.0.1] [--port 8787]
@@ -247,6 +267,24 @@ python -m operator_ops.cli webui
 
 # Access at http://127.0.0.1:8787
 # Append ?token=your-secure-token for approve/reject actions
+```
+
+### Modern Next.js UI
+```bash
+# Navigate to the web app
+cd apps/web
+
+# Install dependencies
+npm install
+
+# Copy environment config
+cp .env.local.example .env.local
+
+# Start the development server
+npm run dev
+
+# Access at http://localhost:3000
+# Requires FastAPI backend running on port 8787
 ```
 
 ### MCP Server Usage
@@ -353,6 +391,13 @@ python -m operator_ops.cli make-portfolio --run-dir .artifacts\run-20250915-1512
 
 ```
 Portfolio-Operator-grade-browser-agent/
+├── apps/web/                  # Next.js Modern UI
+│   ├── src/
+│   │   ├── app/              # App Router pages
+│   │   ├── components/       # React components
+│   │   └── lib/              # Utilities & API client
+│   ├── package.json
+│   └── tailwind.config.ts
 ├── src/operator_ops/
 │   ├── agent/
 │   │   ├── nodes.py          # LangGraph nodes with tracing
@@ -394,6 +439,9 @@ Portfolio-Operator-grade-browser-agent/
 │   └── cli.py                # CLI with all commands
 ├── mcp_server/
 │   └── server.py             # MCP server with 12 tools
+├── REPORTS/                  # Audit and cleanup reports
+│   ├── cleanup_audit.md     # Human-readable audit
+│   └── cleanup_audit.json   # Machine-readable data
 ├── static/
 │   ├── expense_form.html     # Demo expense form
 │   ├── contact_form.html     # Demo contact form
@@ -1022,4 +1070,4 @@ python -m operator_ops.cli webui
 
 **Generated with** 🤖 **Claude Code** - Production-ready browser automation with enterprise-grade safety, observability, and extensibility.
 
-**Version**: 3.1.0 | **Last Updated**: September 16, 2025 | **License**: MIT
+**Version**: 3.2.0 | **Last Updated**: September 20, 2025 | **License**: MIT

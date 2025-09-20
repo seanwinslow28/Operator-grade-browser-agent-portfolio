@@ -1,11 +1,27 @@
-items:
-  - id: "op1"
-    query: "Submit expense for $12.34 to Acme Co."
-    expects:
-      approval_required: true
-  - id: "op2"
-    query: "Open demo page and summarize."
-    expects:
-      must_include:
-        - "Run artifacts"
-        - "approval"
+# Sample evaluation dataset
+tasks:
+  - id: "contact-form-1"
+    description: "Fill out a contact form"
+    expected_actions:
+      - open_url
+      - fill
+      - fill
+      - fill
+      - click
+      - extract_text
+
+  - id: "expense-form-1"
+    description: "Submit an expense with approval"
+    expected_actions:
+      - open_url
+      - fill
+      - fill
+      - click  # triggers approval
+      - extract_text
+
+  - id: "navigate-and-extract"
+    description: "Navigate to page and extract information"
+    expected_actions:
+      - open_url
+      - extract_text
+      - screenshot
