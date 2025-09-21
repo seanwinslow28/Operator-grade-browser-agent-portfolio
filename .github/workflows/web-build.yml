@@ -1,0 +1,35 @@
+name: Web Build
+
+on:
+  pull_request:
+  push:
+    branches: [ main, master ]
+
+defaults:
+  run:
+    working-directory: apps/web
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Install deps
+        run: pnpm install
+
+      - name: Ensure Tailwind v3 toolchain
+        run: |
+          pnpm add -D tailwindcss@^3 postcss@^8 autoprefixer@^10 tailwindcss-animate
+
+      - name: Build Next
+        env:
+          NEXT_PUBLIC_API_BASE: "http://localhost:8787"
+        run: pnpm build

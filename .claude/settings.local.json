@@ -33,7 +33,12 @@
       "Bash(done)",
       "Bash(trufflehog3:*)",
       "Bash(..venvScriptspython.exe -m pip install detect-secrets trufflehog3 --quiet)",
-      "Bash(git config:*)"
+      "Bash(git config:*)",
+      "Bash(git push:*)",
+      "Bash(gh:*)",
+      "Bash(dir:*)",
+      "Bash(pytest:*)",
+      "Bash(set MOCK_EVALS=1)"
     ],
     "deny": [],
     "ask": []
