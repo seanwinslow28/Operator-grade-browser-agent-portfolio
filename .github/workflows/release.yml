@@ -26,7 +26,7 @@ jobs:
       - name: Install Playwright (browsers + linux deps)
         run: |
           python -m playwright install chromium
-          playwright install-deps chromium
+          playwright install-deps chromium || true
       - name: Build portfolio
         run: |
           python -m operator_ops.cli make-portfolio
