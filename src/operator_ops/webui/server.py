@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -100,6 +101,21 @@ def _read_jsonl(p: Path, max_lines: int = 200) -> list[dict[str, Any]]:
     return items[-max_lines:]
 
 
+@APP.get("/healthz")
+def healthz():
+    root = Path(__file__).resolve().parents[3]
+    arts = root / ".artifacts"
+    latest = None
+    if arts.exists():
+        runs = sorted(
+            [p for p in arts.glob("run-*") if p.is_dir()],
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )
+        latest = runs[0].name if runs else None
+    return {"status": "ok", "version": "v1.0.0", "latest_run": latest, "ts": int(time.time())}
+
+
 @APP.get("/", response_class=HTMLResponse)
 def home(request: Request):
     user = _jwt_user(request)
@@ -158,7 +174,7 @@ def approve(request: Request, approval_id: str, note: str = Form(default="approv
             )
         trace_event("webui.approvals.approve", {"approval_id": approval_id})
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
     return RedirectResponse(url="/approvals", status_code=303)
 
 
@@ -174,7 +190,7 @@ def reject(request: Request, approval_id: str, reason: str = Form(default="rejec
             )
         trace_event("webui.approvals.reject", {"approval_id": approval_id})
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
     return RedirectResponse(url="/approvals", status_code=303)
 
 
@@ -265,7 +281,7 @@ def build_portfolio(request: Request):
         trace_event("webui.portfolio.build", {"run": latest_run})
         return RedirectResponse(url="/artifacts/portfolio", status_code=303)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 def serve(host: str = "127.0.0.1", port: int = 8787):

@@ -31,7 +31,9 @@
       "Bash(do [ -f \"$f\" ])",
       "Bash(echo:*)",
       "Bash(done)",
-      "Bash(trufflehog3:*)"
+      "Bash(trufflehog3:*)",
+      "Bash(..venvScriptspython.exe -m pip install detect-secrets trufflehog3 --quiet)",
+      "Bash(git config:*)"
     ],
     "deny": [],
     "ask": []

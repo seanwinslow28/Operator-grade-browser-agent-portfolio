@@ -184,6 +184,22 @@ This is a production-grade browser automation agent built with Playwright (Pytho
   - `/agent` page renders with Magic UI theme
   - CSS variables properly cascade in light/dark modes
 
+### ✅ Phase 15: Security Hardening & Repository Cleanup (January 19, 2025)
+- [x] **Security Audit**: Comprehensive scan using detect-secrets and TruffleHog
+- [x] **Quarantined Sensitive Files**: Moved `.env`, `users.yaml` to `.artifacts/_quarantine/`
+- [x] **Enhanced .gitignore**: Added Next.js build artifacts, Playwright cache, backup files
+- [x] **Untracked Portfolio Files**: Removed 9 portfolio artifacts from git tracking
+- [x] **Pre-commit Hooks**: Configured ruff, black, isort, detect-secrets hooks
+- [x] **Verified Clean State**: All security gates passed before push to GitHub
+
+### ✅ Phase 16: Render MCP Integration (January 19, 2025)
+- [x] **Configured Render MCP Server**: Added HTTP transport with API authentication
+- [x] **Project-Scoped Config**: Created `.mcp.json` for Claude Code integration
+- [x] **Protected API Key**: Added `.mcp.json` to `.gitignore`
+- [x] **Verified Connection**: Successfully connected to Render API
+- [x] **Service Discovery**: Found 1 web service (Operator-grade-browser-agent-api)
+- [x] **Deployment Status**: Identified build_failed status requiring attention
+
 ## 🚀 Quick Start
 
 ### Environment Setup
@@ -1113,4 +1129,4 @@ python -m operator_ops.cli webui
 
 **Generated with** 🤖 **Claude Code** - Production-ready browser automation with enterprise-grade safety, observability, and extensibility.
 
-**Version**: 3.2.0 | **Last Updated**: September 20, 2025 | **License**: MIT
+**Version**: 3.3.0 | **Last Updated**: January 19, 2025 | **License**: MIT

@@ -394,7 +394,7 @@ def policy_lint(path: str = typer.Option("src/operator_ops/policy/policy.yaml"))
         typer.echo("Policy valid [OK]")
     except FileNotFoundError as e:
         typer.echo(f"Error: {e}")
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=1) from e
 
 
 @app.command("policy-reload")
@@ -410,7 +410,7 @@ def policy_reload(path: str = typer.Option("", help="Optional custom policy path
         )
     except Exception as e:
         typer.echo(f"Error reloading policy: {e}")
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=1) from e
 
 
 @app.command("doctor")
@@ -446,6 +446,37 @@ def webui_add_user(
     pwd = getpass.getpass("New password: ")
     webui_create_user(username, pwd, role=role)
     typer.echo(f"User '{username}' ({role}) created/updated.")
+
+
+@app.command("prune-artifacts")
+def prune_artifacts(
+    days: int = typer.Option(30, help="Delete runs older than N days."),
+    dry_run: bool = typer.Option(False, help="List only"),
+):
+    """
+    Remove old artifacts from the .artifacts directory to save space.
+    """
+    import shutil
+    from datetime import datetime, timedelta
+    from pathlib import Path
+
+    cutoff = datetime.utcnow() - timedelta(days=days)
+    arts = Path(".artifacts")
+    removed = []
+    if not arts.exists():
+        typer.echo("No .artifacts directory.")
+        raise typer.Exit()
+    for d in arts.glob("run-*"):
+        try:
+            if datetime.utcfromtimestamp(d.stat().st_mtime) < cutoff:
+                if dry_run:
+                    typer.echo(f"[dry-run] would remove {d}")
+                else:
+                    shutil.rmtree(d, ignore_errors=True)
+                    removed.append(str(d))
+        except Exception:
+            continue
+    typer.echo(f"Removed {len(removed)} run(s).")
 
 
 @app.command("webui")

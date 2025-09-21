@@ -77,3 +77,4 @@ playwright/.cache/
 # Compressed files
 *.tar.gz
 *.zip
+.mcp.json
