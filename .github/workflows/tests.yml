@@ -28,7 +28,7 @@ jobs:
       - name: Install Playwright (browsers + linux deps)
         run: |
           python -m playwright install chromium
-          playwright install-deps chromium
+          playwright install-deps chromium || true
 
       - name: Run unit tests (fast)
         run: pytest -q
