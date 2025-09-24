@@ -20,6 +20,9 @@ from operator_ops.policy import policy as policy_mod
 from operator_ops.webui.auth import decode_jwt, issue_jwt, verify_password
 
 ROOT = Path(__file__).resolve().parents[3]
+SRC_DIR = ROOT / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 ART = ROOT / ".artifacts"
 ART.mkdir(parents=True, exist_ok=True)
 
@@ -27,17 +30,19 @@ APP = FastAPI(title="Operator-Grade Web UI", docs_url=None, redoc_url=None)
 
 # Configure CORS for Next.js frontend
 origins = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    "https://localhost:3000",
+    "http://localhost:3000"
+    "http://127.0.0.1:3000"
+    "https://localhost:3000"
 ]
 
 APP.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    CORSMiddleware
+    allow_origins=origins
+    allow_credentials=True
+    allow_methods=["*"]
+    allow_headers=["*"]
+
+    allow_origin_regex=r"https://.*\.vercel\.app"
 )
 
 APP.mount("/artifacts", StaticFiles(directory=str(ART), html=False), name="artifacts")
@@ -108,9 +113,9 @@ def healthz():
     latest = None
     if arts.exists():
         runs = sorted(
-            [p for p in arts.glob("run-*") if p.is_dir()],
-            key=lambda p: p.stat().st_mtime,
-            reverse=True,
+            [p for p in arts.glob("run-*") if p.is_dir()]
+            key=lambda p: p.stat().st_mtime
+            reverse=True
         )
         latest = runs[0].name if runs else None
     return {"status": "ok", "version": "v1.0.0", "latest_run": latest, "ts": int(time.time())}
@@ -128,15 +133,15 @@ def home(request: Request):
         except Exception:
             metrics = {}
     return TPL.TemplateResponse(
-        "index.html",
+        "index.html"
         {
-            "request": request,
-            "runs": [r.name for r in runs],
-            "metrics": metrics,
-            "policy": policy_mod.current(),
-            "token_set": bool(WEBUI_TOKEN),
-            "user": user,
-        },
+            "request": request
+            "runs": [r.name for r in runs]
+            "metrics": metrics
+            "policy": policy_mod.current()
+            "token_set": bool(WEBUI_TOKEN)
+            "user": user
+        }
     )
 
 
@@ -150,14 +155,14 @@ def approvals_page(request: Request, status: str = "pending"):
     if status:
         items = [x for x in items if x.get("status") == status]
     return TPL.TemplateResponse(
-        "approvals.html",
+        "approvals.html"
         {
-            "request": request,
-            "items": items,
-            "status": status,
-            "token_set": bool(WEBUI_TOKEN),
-            "user": user,
-        },
+            "request": request
+            "items": items
+            "status": status
+            "token_set": bool(WEBUI_TOKEN)
+            "user": user
+        }
     )
 
 
@@ -218,15 +223,15 @@ def run_detail(request: Request, run_id: str):
     if videos_dir.exists():
         videos = [p for p in videos_dir.rglob("*") if p.is_file()]
     return TPL.TemplateResponse(
-        "run_detail.html",
+        "run_detail.html"
         {
-            "request": request,
-            "run_id": run_id,
-            "audit": audit,
-            "screens": [str(p.relative_to(ART)) for p in screens],
-            "videos": [str(p.relative_to(ART)) for p in videos],
-            "user": user,
-        },
+            "request": request
+            "run_id": run_id
+            "audit": audit
+            "screens": [str(p.relative_to(ART)) for p in screens]
+            "videos": [str(p.relative_to(ART)) for p in videos]
+            "user": user
+        }
     )
 
 
@@ -266,14 +271,14 @@ def build_portfolio(request: Request):
         latest_run = runs[0].name
         out_dir = ART / "portfolio"
         cmd = [
-            sys.executable,
-            "-m",
-            "operator_ops.cli",
-            "make-portfolio",
-            "--run-dir",
-            str(ART / latest_run),
-            "--out-dir",
-            str(out_dir),
+            sys.executable
+            "-m"
+            "operator_ops.cli"
+            "make-portfolio"
+            "--run-dir"
+            str(ART / latest_run)
+            "--out-dir"
+            str(out_dir)
         ]
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0:

@@ -1,21 +1,19 @@
 services:
   - type: web
-    name: operator-grade-api
+    name: operator-grade-browser-agent-api
     env: python
-    plan: free
+    region: oregon
     buildCommand: |
-      pip install -U pip wheel
+      python -m pip install -U pip wheel
       pip install -r requirements.txt
       python -m playwright install chromium
-      python -m playwright install-deps
-    startCommand: |
-      export PYTHONPATH="$PWD/src"
-      cd src
-      python -m operator_ops.cli webui --host 0.0.0.0 --port 10000
+      playwright install-deps chromium || true
+    startCommand: python -m uvicorn operator_ops.webui.server:APP --host 0.0.0.0 --port $PORT
     envVars:
       - key: WEBUI_JWT_SECRET
-        generateValue: true
+        sync: false
       - key: PYTHONPATH
         value: /opt/render/project/src/src
-      - key: PLAYWRIGHT_BROWSERS_PATH
-        value: /opt/render/project/.cache/playwright
+      - key: PYTHON_VERSION
+        value: 3.11
+    healthCheckPath: /healthz
